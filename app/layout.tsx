@@ -139,12 +139,7 @@ export default function RootLayout({
         <Analytics />
         <SpeedInsights />
       </body>
-      {/* PopUp embed */}
-      <Script
-        src="https://www.popthelead.com/embed/popup.v1.js"
-        data-site-token="cfr2pbu8pzzkrv79"
-        strategy="afterInteractive"
-      />
+      
     </html>
   );
 }
