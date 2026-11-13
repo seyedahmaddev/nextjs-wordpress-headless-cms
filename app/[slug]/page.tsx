@@ -118,7 +118,18 @@ export default async function Page({
           )}
         </Prose>
 
-        <Article dangerouslySetInnerHTML={{ __html: post.content.rendered }} />
+        <Article
+          className="
+            [&_img]:max-w-full
+            [&_img]:h-auto
+            [&_img]:object-contain
+            [&_figure]:max-w-full
+            [&_figure]:h-auto
+            [&_figure_img]:w-full
+            [&_figure_img]:h-auto
+          "
+          dangerouslySetInnerHTML={{ __html: post.content.rendered }}
+        />
       </Container>
     </Section>
   );
