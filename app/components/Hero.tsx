@@ -19,10 +19,9 @@ export default function Hero() {
                         </h1>
                         <div className="mt-6 max-w-xl lg:mt-0 xl:col-end-1 xl:row-start-1">
                             <p className="text-lg font-medium text-pretty text-gray-500 sm:text-xl/8">
-                                من سیداحمد هستم، توسعه‌دهنده فرانت‌اند با تمرکز روی ساخت وب‌سایت‌ها و اپلیکیشن‌های مدرن با
-                                Next.js، TypeScript و معماری Headless CMS مانند Strapi.
-                                هدف من ساخت محصولاتی است که سریع، بهینه برای سئو و
-                                قابل توسعه در مقیاس بالا باشند؛ از لندینگ‌پیج‌های سریع تا سیستم‌های محتوامحور در مقیاس واقعی.
+                                من سیداحمد هستم، توسعه‌دهنده فرانت‌اند و سازنده وب‌سایت‌ها و اپلیکیشن‌های مدرن با
+                                React، Next.js و TypeScript. از انتخاب معماری و اتصال به وردپرس یا Headless CMS
+                                تا پیاده‌سازی و بهینه‌سازی، روی ساخت محصولاتی سریع، سازگار با موبایل و آمادهٔ رشد تمرکز می‌کنم.
                             </p>
                             <div className="mt-10 flex items-center justify-center lg:justify-start gap-x-6">
                                 <Link
@@ -31,7 +30,7 @@ export default function Hero() {
                                 >
                                     شروع پروژه
                                 </Link>
-                                <Link href="#Techs" className="text-sm/6 font-semibold text-gray-900">
+                                <Link href="#services" className="text-sm/6 font-semibold text-gray-900">
                                    مشاهده خدمات<span aria-hidden="true">←</span>
                                 </Link>
                             </div>

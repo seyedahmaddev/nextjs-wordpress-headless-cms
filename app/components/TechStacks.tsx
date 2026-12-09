@@ -22,7 +22,7 @@ export default function TechStacks() {
                 تماس تلفنی با من
               </a>
               <Link href="/مشاوره-طراحی-سایت/" className="text-sm font-semibold text-white">
-                چت با من <span aria-hidden="true">&rarr;</span>
+                درخواست مشاوره <span aria-hidden="true">&rarr;</span>
               </Link>
             </div>
           </div>

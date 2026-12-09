@@ -8,20 +8,20 @@ import Script from "next/script";
 const navigation = {
   services: [
     { name: "توسعه فرانت‌اند", href: "/deployment-frontend" },
-    { name: "اپلیکیشن‌های وب", href: "#" },
-    { name: "مهاجرت وردپرس", href: "#" },
-    { name: "بهینه‌سازی پروژه", href: "#" },
+    { name: "اپلیکیشن‌های وب", href: "/deployment-frontend" },
+    { name: "مهاجرت وردپرس", href: "/#services" },
+    { name: "بهینه‌سازی پروژه", href: "/services#detail-seo" },
   ],
   links: [
     { name: "درباره من", href: "/aboutme/" },
     { name: "وبلاگ", href: "/blog" },
-    { name: "نمونه‌کارها", href: "#" },
+    { name: "مراحل همکاری", href: "/#process" },
     { name: "تماس با من", href: "/مشاوره-طراحی-سایت/" },
   ],
   social: [
     {
-      name: "لینکدین",
-      href: "https://linkedin.com/in/seyedahmaddv",
+      name: "گفتگو در بله",
+      href: "https://ble.ir/Seyedahmaddeveloper",
       icon: BaleIcon,
     },
     {
@@ -30,7 +30,7 @@ const navigation = {
       icon: BaleIcon,
     },
     {
-      name: "ایتا",
+      name: "'گفتگو با من در ایتا'",
       href: "https://eitaa.com/Seyedahmaddeveloper",
       icon: EitaaIcon,
     },
@@ -120,12 +120,12 @@ export default function Footer() {
             <ul role="list" className="mt-6 space-y-4">
               {navigation.links.map((item) => (
                 <li key={item.name}>
-                  <a
+                  <Link
                     href={item.href}
                     className="text-sm/6 xl:text-base text-gray-400 hover:text-white"
                   >
                     {item.name}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>

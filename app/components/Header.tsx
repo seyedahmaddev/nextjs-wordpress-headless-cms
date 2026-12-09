@@ -39,8 +39,8 @@ const callsToAction = [
   { name: 'پیامک و تماس', href: 'tel:09034260454', icon: PhoneIcon, external: true },
 ];
 const company = [
-  { name: 'همکاری', href: '#' },
-  { name: 'پشتیبانی', href: '#' },
+  { name: 'همکاری', href: '/مشاوره-طراحی-سایت/#order-form' },
+  { name: 'پشتیبانی', href: '/مشاوره-طراحی-سایت/#general-form' },
   { name: 'تماس با من', href: '/مشاوره-طراحی-سایت' },
   { name: 'وبلاگ', href: '/blog' },
 ];

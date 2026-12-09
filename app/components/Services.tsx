@@ -1,6 +1,7 @@
 'use client'
 import { ArrowPathIcon, CodeBracketIcon, WrenchScrewdriverIcon, ServerIcon } from '@heroicons/react/24/outline';
 import { motion } from "motion/react";
+import Link from "next/link";
 
 const features = [
   {
@@ -30,7 +31,7 @@ const features = [
 
 export default function Services() {
   return (
-    <div className="bg-white py-24 sm:py-32">
+    <section id="services" className="bg-white py-24 sm:py-32">
       <div className="mx-auto max-w-5xl px-4 lg:px-2">
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="text-base/7 text-xl font-semibold text-blue-600">خدمات من</h2>
@@ -61,7 +62,15 @@ export default function Services() {
             ))}
           </dl>
         </div>
+        <div className="mt-12 flex justify-center">
+          <Link
+            href="/services"
+            className="rounded-md bg-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-500"
+          >
+            جزئیات خدمات
+          </Link>
+        </div>
       </div>
-    </div>
+    </section>
   );
 }

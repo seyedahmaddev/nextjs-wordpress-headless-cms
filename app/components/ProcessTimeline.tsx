@@ -1,25 +1,27 @@
+import Link from "next/link";
+
 const steps = [
   {
     title: "تحلیل نیازمندی‌ها",
-    description: "بررسی اهداف کسب‌وکار و نیازهای پروژه",
+    description: "اهداف کسب‌وکار، مخاطبان، امکانات موردنیاز و محدودهٔ پروژه را با هم مشخص می‌کنیم.",
   },
   {
     title: "طراحی راهکار",
-    description: "انتخاب معماری مناسب و طراحی ساختار صفحات",
+    description: "معماری و فناوری متناسب با پروژه را انتخاب می‌کنیم و ساختار صفحات و مراحل اجرا را می‌چینیم.",
   },
   {
     title: "توسعه و پیاده‌سازی",
-    description: "پیاده‌سازی رابط کاربری و اتصال به API",
+    description: "رابط کاربری واکنش‌گرا را می‌سازیم، به API یا سامانهٔ محتوا متصل می‌کنیم و در طول اجرا بازبینی می‌کنیم.",
   },
   {
     title: "تحویل و پشتیبانی",
-    description: "تست، استقرار و بهینه‌سازی نهایی",
+    description: "پس از تست و بهینه‌سازی، پروژه را مستقر می‌کنیم و برای پشتیبانی و توسعهٔ بعدی همراه می‌مانیم.",
   },
 ];
 
 export default function ProcessTimeline() {
   return (
-    <section className="bg-gray-900 py-24 sm:py-32">
+    <section id="process" className="bg-gray-900 py-24 sm:py-32">
       <div className="mx-auto max-w-4xl px-6">
         <div className="text-center mb-16">
           <h2 className="text-xl font-semibold text-white">
@@ -62,6 +64,14 @@ export default function ProcessTimeline() {
                 alt="فرآیند اجرای پروژه"
                 className="w-full h-auto"
               />
+        <div className="mt-8 text-center">
+          <Link
+            href="/مشاوره-طراحی-سایت/#order-form"
+            className="inline-flex rounded-md bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-500"
+          >
+            گفتگو دربارهٔ پروژه
+          </Link>
+        </div>
       </div>
     </section>
   );
