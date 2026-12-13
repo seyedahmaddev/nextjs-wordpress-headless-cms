@@ -9,12 +9,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import type { Author, Tag, Category } from "@/lib/wordpress.d";
+import type { SanityOption } from "@/lib/sanity";
 
 interface FilterPostsProps {
-  authors: Author[];
-  tags: Tag[];
-  categories: Category[];
+  authors: SanityOption[];
+  tags: SanityOption[];
+  categories: SanityOption[];
   selectedAuthor?: string;
   selectedTag?: string;
   selectedCategory?: string;
@@ -36,11 +36,12 @@ export function FilterPosts({
     newParams.delete("search");
     value === "all" ? newParams.delete(type) : newParams.set(type, value);
 
-    router.push(`/blog??${newParams.toString()}`);
+    const query = newParams.toString();
+    router.push(query ? `/blog?${query}` : "/blog");
   };
 
   const handleResetFilters = () => {
-    router.push("/blog?");
+    router.push("/blog");
   };
 
   const hasTags = tags.length > 0;
@@ -59,7 +60,7 @@ export function FilterPosts({
         <SelectContent>
           <SelectItem value="all">همه برچسبها</SelectItem>
           {tags.map((tag) => (
-            <SelectItem key={tag.id} value={tag.id.toString()}>
+            <SelectItem key={tag.id} value={tag.id}>
               {tag.name}
             </SelectItem>
           ))}
@@ -80,7 +81,7 @@ export function FilterPosts({
         <SelectContent>
           <SelectItem value="all">همه موضوعات</SelectItem>
           {categories.map((category) => (
-            <SelectItem key={category.id} value={category.id.toString()}>
+            <SelectItem key={category.id} value={category.id}>
               {category.name}
             </SelectItem>
           ))}
@@ -101,7 +102,7 @@ export function FilterPosts({
         <SelectContent>
           <SelectItem value="all">همه نویسندگان</SelectItem>
           {authors.map((author) => (
-            <SelectItem key={author.id} value={author.id.toString()}>
+            <SelectItem key={author.id} value={author.id}>
               {author.name}
             </SelectItem>
           ))}

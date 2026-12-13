@@ -1,0 +1,186 @@
+import "server-only";
+
+import { createClient } from "@sanity/client";
+import type { PortableTextBlock } from "@portabletext/react";
+import { getSanitySlugCandidates } from "@/lib/sanity-slug";
+
+const projectId = process.env.SANITY_PROJECT_ID || "2pzbpxyu";
+const dataset = process.env.SANITY_DATASET || "production";
+const sanityReadToken = process.env.SANITY_API_READ_TOKEN;
+
+export const sanityClient = createClient({
+  projectId,
+  dataset,
+  apiVersion: "2025-08-15",
+  useCdn: !sanityReadToken,
+  ...(sanityReadToken ? { token: sanityReadToken } : {}),
+});
+
+export interface SanityOption {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+export interface SanityImage {
+  url: string;
+  width?: number;
+  height?: number;
+}
+
+export interface SanityImageBlock {
+  _type: "image";
+  _key: string;
+  asset?: SanityImage;
+}
+
+export interface SanityExternalImageBlock {
+  _type: "externalImage";
+  _key: string;
+  url?: string;
+}
+
+export type PortableTextValue = Array<
+  | PortableTextBlock
+  | SanityImageBlock
+  | SanityExternalImageBlock
+  | { _type: string; _key: string }
+>;
+
+export interface SanityPost {
+  _id: string;
+  title: string;
+  slug: string;
+  date?: string;
+  excerpt?: string;
+  content?: PortableTextValue;
+  featuredImage?: SanityImage;
+  author?: SanityOption;
+  categories: SanityOption[];
+  tags: SanityOption[];
+}
+
+const postFilters = `defined(slug.current)
+  && (!defined($author) || author._ref == $author)
+  && (!defined($category) || $category in categories[]._ref)
+  && (!defined($tagId) || $tagId in tags[]._ref)
+  && (!defined($search) || title match $search || pt::text(excerpt) match $search)`;
+
+const postProjection = `{
+  _id,
+  title,
+  "slug": slug.current,
+  date,
+  "excerpt": pt::text(excerpt),
+  "featuredImage": featuredMedia.asset->{url, "width": metadata.dimensions.width, "height": metadata.dimensions.height},
+  "author": author->{"id": _id, name, "slug": slug.current},
+  "categories": categories[]->{"id": _id, name, "slug": slug.current},
+  "tags": tags[]->{"id": _id, name, "slug": slug.current}
+}`;
+
+function getQueryParams(
+  filters: { author?: string; category?: string; tag?: string; search?: string } = {},
+) {
+  const search = filters.search?.trim();
+  return {
+    author: filters.author || undefined,
+    category: filters.category || undefined,
+    tagId: filters.tag || undefined,
+    search: search ? `*${search}*` : undefined,
+  };
+}
+
+export async function getPostsPaginated(
+  page = 1,
+  perPage = 9,
+  filters?: { author?: string; category?: string; tag?: string; search?: string },
+) {
+  const safePage = Number.isSafeInteger(page) && page > 0 ? page : 1;
+  const safePerPage =
+    Number.isSafeInteger(perPage) && perPage > 0 ? Math.min(perPage, 100) : 9;
+  const start = (safePage - 1) * safePerPage;
+  const end = start + safePerPage;
+  const params = getQueryParams(filters);
+
+  const [posts, total] = await Promise.all([
+    sanityClient.fetch<SanityPost[]>(
+      `*[_type == "post" && ${postFilters}] | order(date desc)[${start}...${end}] ${postProjection}`,
+      params,
+      { next: { revalidate: 3600, tags: ["sanity-posts"] } },
+    ),
+    sanityClient.fetch<number>(
+      `count(*[_type == "post" && ${postFilters}])`,
+      params,
+      { next: { revalidate: 3600, tags: ["sanity-posts"] } },
+    ),
+  ]);
+
+  return { data: posts, total, totalPages: Math.ceil(total / safePerPage) };
+}
+
+export async function getRecentPosts(limit = 3) {
+  const safeLimit = Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, 100) : 3;
+  return sanityClient.fetch<SanityPost[]>(
+    `*[_type == "post" && defined(slug.current)] | order(date desc)[0...${safeLimit}] ${postProjection}`,
+    {},
+    { next: { revalidate: 3600, tags: ["sanity-posts"] } },
+  );
+}
+
+export async function getPostBySlug(slug: string) {
+  return sanityClient.fetch<SanityPost | null>(
+    `*[_type == "post" && slug.current in $slugs][0]{
+      _id,
+      title,
+      "slug": slug.current,
+      date,
+      "excerpt": pt::text(excerpt),
+      content[]{..., "asset": asset->{url, "width": metadata.dimensions.width, "height": metadata.dimensions.height}},
+      "featuredImage": featuredMedia.asset->{url, "width": metadata.dimensions.width, "height": metadata.dimensions.height},
+      "author": author->{"id": _id, name, "slug": slug.current},
+      "categories": categories[]->{"id": _id, name, "slug": slug.current},
+      "tags": tags[]->{"id": _id, name, "slug": slug.current}
+    }`,
+    { slugs: getSanitySlugCandidates(slug) },
+    { next: { revalidate: 3600, tags: ["sanity-posts"] } },
+  );
+}
+
+export async function getAllPostSlugs() {
+  const slugs = await sanityClient.fetch<string[]>(
+    '*[_type == "post" && defined(slug.current)].slug.current',
+    {},
+    { next: { revalidate: 3600, tags: ["sanity-posts"] } },
+  );
+  return slugs.map((slug) => ({ slug }));
+}
+
+export async function getPostOptions() {
+  const [authors, categories, tags] = await Promise.all([
+    sanityClient.fetch<SanityOption[]>(
+      '*[_type == "author"] | order(name asc){ "id": _id, name, "slug": slug.current }',
+      {},
+      { next: { revalidate: 3600, tags: ["sanity-authors"] } },
+    ),
+    sanityClient.fetch<SanityOption[]>(
+      '*[_type == "category"] | order(name asc){ "id": _id, name, "slug": slug.current }',
+      {},
+      { next: { revalidate: 3600, tags: ["sanity-categories"] } },
+    ),
+    sanityClient.fetch<SanityOption[]>(
+      '*[_type == "tag"] | order(name asc){ "id": _id, name, "slug": slug.current }',
+      {},
+      { next: { revalidate: 3600, tags: ["sanity-tags"] } },
+    ),
+  ]);
+
+  return { authors, categories, tags };
+}
+
+export async function getAllPostsForSitemap() {
+  return sanityClient.fetch<{ slug: string; modified?: string }[]>(
+    '*[_type == "post" && defined(slug.current)]{"slug": slug.current, modified}',
+    {},
+    { next: { revalidate: 3600, tags: ["sanity-posts"] } },
+  );
+}

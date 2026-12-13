@@ -1,5 +1,5 @@
 // components/posts/BlogPreview.tsx
-import { getRecentPosts } from "@/lib/wordpress";
+import { getRecentPosts } from "@/lib/sanity";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -23,7 +23,7 @@ export default async function BlogPreview() {
 
   // برای بخش سمت چپ، از اولین پست استفاده می‌کنیم
   const featuredPost = latestPosts[0];
-  const featuredImage = featuredPost._embedded?.["wp:featuredmedia"]?.[0]?.source_url || defaultImage;
+  const featuredImage = featuredPost.featuredImage?.url || defaultImage;
 
   return (
     <div className="bg-background py-16 md:py-24">
@@ -41,13 +41,17 @@ export default async function BlogPreview() {
             
             {/* تصویر شاخص (از اولین پست) */}
             <div className="mt-8 overflow-hidden rounded-2xl border bg-muted/30">
-              <Image
-                src={featuredImage}
-                alt={featuredPost.title?.rendered || "تصویر شاخص"}
-                width={800}
-                height={600}
-                className="aspect-[4/3] w-full object-cover"
-              />
+              {featuredPost.featuredImage?.url ? (
+                <Image
+                  src={featuredImage}
+                  alt={featuredPost.title || "تصویر شاخص"}
+                  width={800}
+                  height={600}
+                  className="aspect-[4/3] w-full object-cover"
+                />
+              ) : (
+                <div className="aspect-[4/3] w-full" />
+              )}
             </div>
           </div>
 
@@ -56,28 +60,30 @@ export default async function BlogPreview() {
             <h3 className="sr-only">آخرین پست‌ها</h3>
             <ul className="-my-8 divide-y divide-border">
               {latestPosts.map((post) => {
-                const date = new Date(post.date).toLocaleDateString("fa-IR", {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                });
-                const category = post._embedded?.["wp:term"]?.[0]?.[0]?.name || "عمومی";
+                const date = post.date
+                  ? new Date(post.date).toLocaleDateString("fa-IR", {
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric",
+                    })
+                  : "";
+                const category = post.categories[0]?.name || "عمومی";
 
                 return (
-                  <li key={post.id} className="py-8">
+                  <li key={post._id} className="py-8">
                     <dl className="relative flex flex-wrap gap-x-3">
                       <dt className="sr-only">عنوان</dt>
                       <dd className="w-full flex-none text-lg font-semibold tracking-tight text-foreground">
-                        <Link href={`/${post.slug}`} className="hover:text-primary transition-colors">
-                          <span dangerouslySetInnerHTML={{ __html: post.title?.rendered || "بدون عنوان" }} />
+                        <Link href={`/${encodeURIComponent(post.slug)}`} className="hover:text-primary transition-colors">
+                          <span>{post.title || "بدون عنوان"}</span>
                           <span aria-hidden="true" className="absolute inset-0" />
                         </Link>
                       </dd>
                       
                       <dt className="sr-only">خلاصه</dt>
                       <dd className="mt-2 w-full flex-none text-base text-muted-foreground line-clamp-2">
-                        {post.excerpt?.rendered
-                          ? post.excerpt.rendered.replace(/<[^>]*>/g, "").slice(0, 120) + "..."
+                        {post.excerpt
+                          ? post.excerpt.slice(0, 120) + "..."
                           : "مطالعه این مقاله رو از دست ندهید."}
                       </dd>
                       

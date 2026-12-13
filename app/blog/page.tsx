@@ -1,12 +1,7 @@
 import {
   getPostsPaginated,
-  getAllAuthors,
-  getAllTags,
-  getAllCategories,
-  searchAuthors,
-  searchTags,
-  searchCategories,
-} from "@/lib/wordpress";
+  getPostOptions,
+} from "@/lib/sanity";
 
 import {
   Pagination,
@@ -26,7 +21,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "پستهای وبلاگ سیداحمد",
-  description: "وبلاگ طراحی سایت و اپلیکیشن و زبان برنامه نویسی و توسعه وب با نکست جی اس و ری اکت و وردپرس",
+  description: "مقاله‌ها و آموزش‌های طراحی سایت، توسعه وب، Next.js و React",
 };
 
 export const dynamic = "auto";
@@ -47,19 +42,17 @@ export default async function Page({
   const { author, tag, category, page: pageParam, search } = params;
 
   // Handle pagination
-  const page = pageParam ? parseInt(pageParam, 10) : 1;
+  const parsedPage = pageParam ? Number.parseInt(pageParam, 10) : 1;
+  const page = Number.isSafeInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
   const postsPerPage = 9;
 
-  // Fetch data based on search parameters using efficient pagination
-  const [postsResponse, authors, tags, categories] = await Promise.all([
+  const [postsResponse, options] = await Promise.all([
     getPostsPaginated(page, postsPerPage, { author, tag, category, search }),
-    search ? searchAuthors(search) : getAllAuthors(),
-    search ? searchTags(search) : getAllTags(),
-    search ? searchCategories(search) : getAllCategories(),
+    getPostOptions(),
   ]);
 
-  const { data: posts, headers } = postsResponse;
-  const { total, totalPages } = headers;
+  const { data: posts, total, totalPages } = postsResponse;
+  const { authors, tags, categories } = options;
 
   // Create pagination URL helper
   const createPaginationUrl = (newPage: number) => {
@@ -79,8 +72,7 @@ export default async function Page({
           <Prose>
             <h2>همه پستهای وبلاگ</h2>
             <p className="text-muted-foreground">
-              {total} {total === 1 ? "پست" : "پست"} پیدا شد
-              {search && " matching your search"}
+              {total} پست پیدا شد
             </p>
           </Prose>
 
@@ -100,7 +92,7 @@ export default async function Page({
           {posts.length > 0 ? (
             <div className="grid md:grid-cols-3 gap-4">
               {posts.map((post) => (
-                <PostCard key={post.id} post={post} />
+                <PostCard key={post._id} post={post} />
               ))}
             </div>
           ) : (

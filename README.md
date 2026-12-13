@@ -30,10 +30,14 @@
 
 در این پروژه:
 
-- وردپرس همچنان CMS اصلی است.
-- تمام محتوا داخل وردپرس مدیریت می‌شود.
+- صفحه‌های موجود همچنان از وردپرس خوانده می‌شوند.
+- پست‌های وبلاگ از Sanity خوانده می‌شوند.
 - فرانت‌اند با Next.js نمایش داده می‌شود.
-- ارتباط از طریق REST API برقرار است.
+- ارتباط با وردپرس از طریق REST API و با Sanity از طریق GROQ برقرار است.
+
+### دسترسی وبلاگ به Sanity
+
+برای dataset عمومی به توکن نیازی نیست. اگر dataset خصوصی است، مقدار `SANITY_API_READ_TOKEN` را فقط در متغیرهای محیطی سمت سرور تنظیم کنید؛ آن را با پیشوند `NEXT_PUBLIC_` تعریف نکنید و در مخزن قرار ندهید.
 
 در حالت عادی:
 
@@ -182,7 +186,7 @@ This project is a modern Headless WordPress Starter built with Next.js 16, React
 
 Unlike many Headless WordPress projects, this repository focuses on real-world production environments, where reliability is just as important as performance.
 
-Instead of replacing WordPress completely, this architecture keeps WordPress as the primary CMS while using Next.js as the frontend whenever it is available.
+Instead of replacing WordPress completely, this architecture keeps existing pages in WordPress while blog posts are read from Sanity.
 
 If the frontend becomes unavailable for any reason, the website can quickly switch back to the native WordPress theme without changing URLs or losing SEO.
 
@@ -242,10 +246,10 @@ This project combines the best of both worlds.
             Next.js Frontend
         (React 19 + App Router)
                      │
-              REST API Requests
+          WordPress REST API + Sanity GROQ
                      │
                      ▼
-              WordPress CMS
+             WordPress + Sanity
                      │
                      ▼
                 MySQL Database
@@ -277,6 +281,12 @@ Only the frontend changes.
 Your URLs remain exactly the same.
 
 Your SEO remains intact.
+
+---
+
+### Sanity blog access
+
+Public Sanity datasets need no token. For a private dataset, set `SANITY_API_READ_TOKEN` as a server-only environment variable. Never expose it with a `NEXT_PUBLIC_` prefix or commit the token.
 
 ---
 

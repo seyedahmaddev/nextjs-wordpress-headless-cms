@@ -1,42 +1,35 @@
 import { MetadataRoute } from "next";
-import { getAllPostsForSitemap } from "@/lib/wordpress";
+import { getAllPages } from "@/lib/wordpress";
+import { getAllPostsForSitemap } from "@/lib/sanity";
 import { siteConfig } from "@/site.config";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const posts = await getAllPostsForSitemap();
+  const [posts, pages] = await Promise.all([
+    getAllPostsForSitemap(),
+    getAllPages(),
+  ]);
 
   const staticUrls: MetadataRoute.Sitemap = [
     {
-      url: `${siteConfig.site_domain}`,
+      url: siteConfig.site_domain,
       changeFrequency: "yearly",
       priority: 1,
-    },
-    {
-      url: `${siteConfig.site_domain}/authors`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.5,
-    },
-    {
-      url: `${siteConfig.site_domain}/categories`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.5,
-    },
-    {
-      url: `${siteConfig.site_domain}/tags`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.5,
     },
   ];
 
   const postUrls: MetadataRoute.Sitemap = posts.map((post) => ({
     url: `${siteConfig.site_domain}/${post.slug}`,
-    lastModified: new Date(post.modified),
+    ...(post.modified ? { lastModified: new Date(post.modified) } : {}),
     changeFrequency: "weekly",
-    priority: 0.5,
+    priority: 0.8,
   }));
 
-  return [...staticUrls, ...postUrls];
+  const pageUrls: MetadataRoute.Sitemap = pages.map((page) => ({
+    url: `${siteConfig.site_domain}/pages/${page.slug}`,
+    lastModified: new Date(page.modified),
+    changeFrequency: "monthly",
+    priority: 0.6,
+  }));
+
+  return [...staticUrls, ...postUrls, ...pageUrls];
 }

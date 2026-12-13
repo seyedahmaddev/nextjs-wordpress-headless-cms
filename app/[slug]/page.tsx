@@ -1,6 +1,12 @@
-import { getPostBySlug, getAllPostSlugs, getAuthorById } from "@/lib/wordpress";
+import {
+  getPostBySlug,
+  getAllPostSlugs,
+  type SanityImageBlock,
+  type SanityExternalImageBlock,
+} from "@/lib/sanity";
 import { generateContentMetadata, stripHtml } from "@/lib/metadata";
 import Image from "next/image";
+import { PortableText } from "@portabletext/react";
 
 import { Section, Container, Article, Prose } from "@/components/craft";
 import { badgeVariants } from "@/components/ui/badge";
@@ -10,9 +16,24 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
+function isSanityImageBlock(value: unknown): value is SanityImageBlock {
+  return typeof value === "object" && value !== null && "_type" in value && value._type === "image";
+}
+
+function isSanityExternalImageBlock(value: unknown): value is SanityExternalImageBlock {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "_type" in value &&
+    value._type === "externalImage"
+  );
+}
+
 export async function generateStaticParams() {
   return await getAllPostSlugs();
 }
+
+export const revalidate = 3600;
 
 export async function generateMetadata({
   params,
@@ -20,18 +41,16 @@ export async function generateMetadata({
   params: Promise<{ slug: string; }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const decodedSlug = decodeURIComponent(slug);
-  const post = await getPostBySlug(decodedSlug);
+  const post = await getPostBySlug(slug);
 
   if (!post) {
     return {};
   }
 
   return generateContentMetadata({
-    title: post.title.rendered,
-    description: stripHtml(post.excerpt.rendered),
+    title: post.title,
+    description: stripHtml(post.excerpt || ""),
     slug: post.slug,
-    // basePath: "/",
   });
 }
 
@@ -42,76 +61,56 @@ export default async function Page({
 }) {
   const { slug } = await params;
 
-  // اسلاگ کدگذاری شده رو به حالت اولیه (فارسی) برمی‌گردونیم
-  const decodedSlug = decodeURIComponent(slug);
-  const post = await getPostBySlug(decodedSlug);
+  const post = await getPostBySlug(slug);
 
   if (!post) {
     notFound();
   }
 
-  // ✅ دریافت نویسنده با آی‌دی
-  let author = null;
-  if (post.author) {
-    try {
-      author = await getAuthorById(post.author);
-    } catch (error) {
-      console.error("خطا در دریافت نویسنده:", error);
-    }
-  }
-
-  // const author = post._embedded?.author?.[0];
-  const featuredMedia = post._embedded?.["wp:featuredmedia"]?.[0];
-  const category = post._embedded?.["wp:term"]?.[0]?.[0];
-  const date = new Date(post.date).toLocaleDateString("fa-IR", {
+  const date = post.date ? new Date(post.date).toLocaleDateString("fa-IR", {
     month: "long",
     day: "numeric",
     year: "numeric",
-  });
+  }) : "";
 
   return (
     <Section>
       <Container>
         <Prose>
-          <h1>
-            <span
-              dangerouslySetInnerHTML={{ __html: post.title.rendered }}
-            ></span>
-          </h1>
+          <h1>{post.title}</h1>
           <div className="flex justify-between items-center gap-4 text-sm mb-4">
             <h5>
               انتشار در {date}
-              {author?.name && (
+              {post.author?.name && (
                 <>
                   {" "}توسط{" "}
                   <span>
-                    <Link href={`/?author=${author.id}`}>{author.name}</Link>
+                    <Link href={`/blog?author=${post.author.id}`}>{post.author.name}</Link>
                   </span>
                 </>
               )}
             </h5>
 
-            {category && (
+            {post.categories[0] && (
               <Link
-                href={`/blog?category=${category.id}`}
+                href={`/blog?category=${post.categories[0].id}`}
                 className={cn(
                   badgeVariants({ variant: "outline" }),
                   "no-underline!"
                 )}
               >
-                {category.name}
+                {post.categories[0].name}
               </Link>
             )}
           </div>
-          {featuredMedia?.source_url && (
+          {post.featuredImage?.url && (
             <div className="my-12 flex items-center justify-center border rounded-lg bg-accent/25">
-              {/* eslint-disable-next-line */}
               <Image
                 className="w-full h-auto max-w-full object-contain"
-                src={featuredMedia.source_url}
-                alt={post.title.rendered}
-                width={1200}
-                height={500}
+                src={post.featuredImage.url}
+                alt={post.title}
+                width={post.featuredImage.width || 1200}
+                height={post.featuredImage.height || 500}
                 priority
               />
             </div>
@@ -128,8 +127,43 @@ export default async function Page({
             [&_figure_img]:w-full
             [&_figure_img]:h-auto
           "
-          dangerouslySetInnerHTML={{ __html: post.content.rendered }}
-        />
+        >
+          <PortableText
+            value={post.content || []}
+            components={{
+              types: {
+                image: ({ value }) => {
+                  if (!isSanityImageBlock(value)) return null;
+                  const image = value;
+                  if (!image.asset?.url) return null;
+                  return (
+                    <Image
+                      src={image.asset.url}
+                      alt=""
+                      width={image.asset.width || 1200}
+                      height={image.asset.height || 800}
+                      className="my-8 h-auto max-w-full rounded-lg"
+                    />
+                  );
+                },
+                externalImage: ({ value }) => {
+                  if (!isSanityExternalImageBlock(value)) return null;
+                  const image = value;
+                  if (!image.url || !image.url.startsWith("https://")) return null;
+                  return (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={image.url}
+                      alt=""
+                      className="my-8 h-auto max-w-full rounded-lg"
+                      loading="lazy"
+                    />
+                  );
+                },
+              },
+            }}
+          />
+        </Article>
       </Container>
     </Section>
   );
