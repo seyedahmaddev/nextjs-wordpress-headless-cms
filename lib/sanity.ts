@@ -83,10 +83,10 @@ function getQueryParams(
 ) {
   const search = filters.search?.trim();
   return {
-    author: filters.author || undefined,
-    category: filters.category || undefined,
-    tagId: filters.tag || undefined,
-    search: search ? `*${search}*` : undefined,
+    author: filters.author || null,
+    category: filters.category || null,
+    tagId: filters.tag || null,
+    search: search ? `*${search}*` : null,
   };
 }
 
