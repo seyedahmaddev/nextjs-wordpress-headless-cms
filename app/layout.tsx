@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   description: "طراحی حرفه ای و توسعه سایت‌های فروشگاهی، شرکتی و شخصی با Next.js، React و وردپرس. ۵ سال تجربه، ۴۰+ پروژه موفق. مشاوره رایگان و پشتیبانی دائمی. برای دریافت نمونه‌کار و قیمت تماس بگیرید.",
   metadataBase: new URL(siteConfig.site_domain),
   alternates: {
-    canonical: "/",
+    canonical: `/${encodeURIComponent(post.slug)}`,
   },
 
   // ===== کلمات کلیدی =====
