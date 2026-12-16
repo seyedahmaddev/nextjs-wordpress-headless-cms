@@ -57,7 +57,8 @@ export async function generateMetadata({
 
   const description = getPostDescription(post.excerpt);
 
-  return generateContentMetadata({
+  return {
+  ...generateContentMetadata({
     title: post.title,
     description,
     slug: post.slug,
@@ -67,7 +68,11 @@ export async function generateMetadata({
     publishedTime: post.date,
     modifiedTime: post.modified,
     author: post.author?.name,
-  });
+  }),
+  alternates: {
+    canonical: `/${encodeURIComponent(post.slug)}`,
+  },
+};
 }
 
 export default async function Page({
