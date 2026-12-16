@@ -58,21 +58,21 @@ export async function generateMetadata({
   const description = getPostDescription(post.excerpt);
 
   return {
-  ...generateContentMetadata({
-    title: post.title,
-    description,
-    slug: post.slug,
-    image: post.featuredImage?.url,
-    imageWidth: post.featuredImage?.width,
-    imageHeight: post.featuredImage?.height,
-    publishedTime: post.date,
-    modifiedTime: post.modified,
-    author: post.author?.name,
-  }),
-  alternates: {
-    canonical: `/${encodeURIComponent(post.slug)}`,
-  },
-};
+    ...generateContentMetadata({
+      title: post.title,
+      description,
+      slug: post.slug,
+      image: post.featuredImage?.url,
+      imageWidth: post.featuredImage?.width,
+      imageHeight: post.featuredImage?.height,
+      publishedTime: post.date,
+      modifiedTime: post.modified,
+      author: post.author?.name,
+    }),
+    alternates: {
+      canonical: `/${encodeURIComponent(post.slug)}`,
+    },
+  };
 }
 
 export default async function Page({
@@ -103,16 +103,28 @@ export default async function Page({
     "@type": "BlogPosting",
     headline: post.title,
     description,
+
     ...(post.date ? { datePublished: post.date } : {}),
     ...(post.modified ? { dateModified: post.modified } : {}),
-    ...(post.featuredImage?.url ? { image: [post.featuredImage.url] } : {}),
-    ...(post.author?.name
-      ? { author: { "@type": "Person", name: post.author.name } }
+
+    ...(post.featuredImage?.url
+      ? { image: [post.featuredImage.url] }
       : {}),
-    mainEntityOfPage: articleUrl,
-    publisher: {
+
+    author: {
       "@type": "Person",
       name: "سید احمد غلامی",
+      url: `${siteConfig.site_domain}/aboutme`,
+    },
+
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": articleUrl,
+    },
+
+    publisher: {
+      "@type": "Organization",
+      name: "SeyedAhmadDev",
       url: siteConfig.site_domain,
     },
   };
