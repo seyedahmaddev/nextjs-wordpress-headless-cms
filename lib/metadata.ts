@@ -5,8 +5,13 @@ interface ContentMetadataOptions {
   title: string;
   description: string;
   slug: string;
-  // basePath: "posts" | "pages";
   basePath?: string;
+  image?: string;
+  imageWidth?: number;
+  imageHeight?: number;
+  publishedTime?: string;
+  modifiedTime?: string;
+  author?: string;
 }
 
 export function generateContentMetadata({
@@ -14,33 +19,50 @@ export function generateContentMetadata({
   description,
   slug,
   basePath,
+  image,
+  imageWidth,
+  imageHeight,
+  publishedTime,
+  modifiedTime,
+  author,
 }: ContentMetadataOptions): Metadata {
   const ogUrl = new URL(`${siteConfig.site_domain}/api/og`);
   ogUrl.searchParams.append("title", title);
   ogUrl.searchParams.append("description", description);
+  const canonicalUrl = new URL(
+    `/${basePath ? `${basePath}/` : ""}${encodeURIComponent(slug)}`,
+    siteConfig.site_domain,
+  ).toString();
+  const imageUrl = image || ogUrl.toString();
 
   return {
     title,
     description,
+    alternates: {
+      canonical: canonicalUrl,
+    },
     openGraph: {
       title,
       description,
       type: "article",
-      url: `${siteConfig.site_domain}/${basePath ? `${basePath}/` : ""}${slug}`,
+      url: canonicalUrl,
       images: [
         {
-          url: ogUrl.toString(),
-          width: 1200,
-          height: 630,
+          url: imageUrl,
+          width: imageWidth || 1200,
+          height: imageHeight || 630,
           alt: title,
         },
       ],
+      ...(publishedTime ? { publishedTime } : {}),
+      ...(modifiedTime ? { modifiedTime } : {}),
+      ...(author ? { authors: [author] } : {}),
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [ogUrl.toString()],
+      images: [imageUrl],
     },
   };
 }

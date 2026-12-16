@@ -52,6 +52,7 @@ export interface SanityPost {
   title: string;
   slug: string;
   date?: string;
+  modified?: string;
   excerpt?: string;
   content?: PortableTextValue;
   featuredImage?: SanityImage;
@@ -71,11 +72,12 @@ const postProjection = `{
   title,
   "slug": slug.current,
   date,
+  modified,
   "excerpt": pt::text(excerpt),
   "featuredImage": featuredMedia.asset->{url, "width": metadata.dimensions.width, "height": metadata.dimensions.height},
   "author": author->{"id": _id, name, "slug": slug.current},
-  "categories": categories[]->{"id": _id, name, "slug": slug.current},
-  "tags": tags[]->{"id": _id, name, "slug": slug.current}
+  "categories": array::compact(coalesce(categories[]->{"id": _id, name, "slug": slug.current}, [])),
+  "tags": array::compact(coalesce(tags[]->{"id": _id, name, "slug": slug.current}, []))
 }`;
 
 function getQueryParams(
@@ -134,12 +136,13 @@ export async function getPostBySlug(slug: string) {
       title,
       "slug": slug.current,
       date,
-      "excerpt": pt::text(excerpt),
+      modified,
+      "excerpt": coalesce(pt::text(excerpt), pt::text(content), ""),
       content[]{..., "asset": asset->{url, "width": metadata.dimensions.width, "height": metadata.dimensions.height}},
       "featuredImage": featuredMedia.asset->{url, "width": metadata.dimensions.width, "height": metadata.dimensions.height},
       "author": author->{"id": _id, name, "slug": slug.current},
-      "categories": categories[]->{"id": _id, name, "slug": slug.current},
-      "tags": tags[]->{"id": _id, name, "slug": slug.current}
+      "categories": array::compact(coalesce(categories[]->{"id": _id, name, "slug": slug.current}, [])),
+      "tags": array::compact(coalesce(tags[]->{"id": _id, name, "slug": slug.current}, []))
     }`,
     { slugs: getSanitySlugCandidates(slug) },
     { next: { revalidate: 3600, tags: ["sanity-posts"] } },

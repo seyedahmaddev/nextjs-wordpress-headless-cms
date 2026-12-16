@@ -11,6 +11,7 @@ import { PortableText } from "@portabletext/react";
 import { Section, Container, Article, Prose } from "@/components/craft";
 import { badgeVariants } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { siteConfig } from "@/site.config";
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -26,6 +27,13 @@ function isSanityExternalImageBlock(value: unknown): value is SanityExternalImag
     value !== null &&
     "_type" in value &&
     value._type === "externalImage"
+  );
+}
+
+function getPostDescription(excerpt?: string) {
+  return (
+    stripHtml(excerpt || "").replace(/\s+/g, " ").slice(0, 160) ||
+    siteConfig.site_description
   );
 }
 
@@ -47,10 +55,18 @@ export async function generateMetadata({
     return {};
   }
 
+  const description = getPostDescription(post.excerpt);
+
   return generateContentMetadata({
     title: post.title,
-    description: stripHtml(post.excerpt || ""),
+    description,
     slug: post.slug,
+    image: post.featuredImage?.url,
+    imageWidth: post.featuredImage?.width,
+    imageHeight: post.featuredImage?.height,
+    publishedTime: post.date,
+    modifiedTime: post.modified,
+    author: post.author?.name,
   });
 }
 
@@ -72,10 +88,39 @@ export default async function Page({
     day: "numeric",
     year: "numeric",
   }) : "";
+  const description = getPostDescription(post.excerpt);
+  const articleUrl = new URL(
+    `/${encodeURIComponent(post.slug)}`,
+    siteConfig.site_domain,
+  ).toString();
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.title,
+    description,
+    ...(post.date ? { datePublished: post.date } : {}),
+    ...(post.modified ? { dateModified: post.modified } : {}),
+    ...(post.featuredImage?.url ? { image: [post.featuredImage.url] } : {}),
+    ...(post.author?.name
+      ? { author: { "@type": "Person", name: post.author.name } }
+      : {}),
+    mainEntityOfPage: articleUrl,
+    publisher: {
+      "@type": "Person",
+      name: "سید احمد غلامی",
+      url: siteConfig.site_domain,
+    },
+  };
 
   return (
     <Section>
       <Container>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+          }}
+        />
         <Prose>
           <h1>{post.title}</h1>
           <div className="flex justify-between items-center gap-4 text-sm mb-4">
@@ -91,7 +136,7 @@ export default async function Page({
               )}
             </h5>
 
-            {post.categories[0] && (
+            {post.categories?.[0] && (
               <Link
                 href={`/blog?category=${post.categories[0].id}`}
                 className={cn(

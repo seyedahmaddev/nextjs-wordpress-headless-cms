@@ -5,7 +5,7 @@ import type { SanityPost } from "@/lib/sanity";
 import { cn } from "@/lib/utils";
 
 export function PostCard({ post }: { post: SanityPost }) {
-  const category = post.categories[0];
+  const category = post.categories?.[0];
   const date = post.date
     ? new Date(post.date).toLocaleDateString("fa-IR", {
     month: "long",

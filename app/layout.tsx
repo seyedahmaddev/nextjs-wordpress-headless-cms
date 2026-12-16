@@ -6,7 +6,7 @@ import { Analytics } from "@vercel/analytics/react";
 import { siteConfig } from "@/site.config";
 import { cn } from "@/lib/utils";
 import ILAChatWidget from "./aboutme/components/ILAChatWidget";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Header from "./components/Header";
 import Script from 'next/script';
 
@@ -94,11 +94,13 @@ export const metadata: Metadata = {
   },
 
   // ... سایر متادیتاها
+};
+
+export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
     { media: "(prefers-color-scheme: dark)", color: "#1a1a2e" },
   ],
-
 };
 
 
@@ -113,9 +115,6 @@ export default function RootLayout({
       dir="rtl"
       suppressHydrationWarning
     >
-      <head>
-        <meta name="theme-color" content="#1a1a2e" />
-      </head>
       <body
         className={cn(
           "min-h-screen font-sans antialiased"

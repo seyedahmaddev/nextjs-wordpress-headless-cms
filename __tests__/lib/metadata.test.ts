@@ -105,6 +105,34 @@ describe("generateContentMetadata", () => {
     expect(twitter.title).toBe("Test");
   });
 
+  it("uses the canonical URL and post image for social metadata", () => {
+    const metadata = generateContentMetadata({
+      title: "Test Post",
+      description: "A test description",
+      slug: "نوشته-آزمایشی",
+      image: "https://cdn.sanity.io/images/example/post.jpg",
+      imageWidth: 800,
+      imageHeight: 450,
+      publishedTime: "2026-01-02T03:04:05Z",
+      modifiedTime: "2026-01-03T03:04:05Z",
+      author: "Test Author",
+    });
+
+    expect(metadata.alternates?.canonical).toBe(
+      "https://seyedahmaddev.ir/%D9%86%D9%88%D8%B4%D8%AA%D9%87-%D8%A2%D8%B2%D9%85%D8%A7%DB%8C%D8%B4%DB%8C",
+    );
+    const openGraph = metadata.openGraph as Record<string, unknown>;
+    expect(openGraph.publishedTime).toBe("2026-01-02T03:04:05Z");
+    expect(openGraph.modifiedTime).toBe("2026-01-03T03:04:05Z");
+    expect(openGraph.authors).toEqual(["Test Author"]);
+    const images = openGraph.images as Array<Record<string, unknown>>;
+    expect(images[0]).toMatchObject({
+      url: "https://cdn.sanity.io/images/example/post.jpg",
+      width: 800,
+      height: 450,
+    });
+  });
+
   it("encodes title and description in OG image URL", () => {
     const metadata = generateContentMetadata({
       title: "Hello & World",

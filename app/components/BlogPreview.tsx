@@ -67,7 +67,7 @@ export default async function BlogPreview() {
                       day: "numeric",
                     })
                   : "";
-                const category = post.categories[0]?.name || "عمومی";
+                const category = post.categories?.[0]?.name || "عمومی";
 
                 return (
                   <li key={post._id} className="py-8">
