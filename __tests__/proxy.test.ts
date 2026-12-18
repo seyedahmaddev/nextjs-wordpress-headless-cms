@@ -44,4 +44,24 @@ describe("Next.js Sanity redirect proxy", () => {
     expect(response.status).toBe(200);
     expect(mocks.fetch).not.toHaveBeenCalled();
   });
+
+  it("canonicalizes a double-encoded Persian path without redirecting canonical URLs", async () => {
+    mocks.fetch.mockResolvedValue(null);
+    const { proxy } = await import("@/proxy");
+    const slug = "مقاله-فارسی";
+    const encoded = encodeURIComponent(slug);
+
+    const canonicalResponse = await proxy(
+      new NextRequest(`https://example.test/${encoded}`),
+    );
+    const legacyResponse = await proxy(
+      new NextRequest(`https://example.test/${encodeURIComponent(encoded)}`),
+    );
+
+    expect(canonicalResponse.status).toBe(200);
+    expect(legacyResponse.status).toBe(308);
+    expect(new URL(legacyResponse.headers.get("location") ?? "").pathname).toBe(
+      `/${encoded}`,
+    );
+  });
 });

@@ -16,7 +16,10 @@ import { siteConfig } from "@/site.config";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
-import { getSanityPostPath } from "@/lib/sanity-slug";
+import {
+  getSanityPostPath,
+  normalizeSanitySlug,
+} from "@/lib/sanity-slug";
 
 function isSanityImageBlock(value: unknown): value is SanityImageBlock {
   return typeof value === "object" && value !== null && "_type" in value && value._type === "image";
@@ -89,7 +92,7 @@ export default async function Page({
     notFound();
   }
 
-  if (slug !== post.slug) {
+  if (normalizeSanitySlug(slug) !== post.slug) {
     permanentRedirect(getSanityPostPath(post.slug));
   }
 

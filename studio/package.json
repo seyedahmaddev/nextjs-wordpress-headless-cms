@@ -36,6 +36,10 @@
     "typescript": "~6.0",
     "wp-types": "^4.69.0"
   },
+  "overrides": {
+    "js-yaml": "3.15.3",
+    "smol-toml": "1.9.1"
+  },
   "prettier": {
     "bracketSpacing": false,
     "printWidth": 100,

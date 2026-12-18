@@ -60,6 +60,13 @@ export async function proxy(request: NextRequest) {
 
   const redirect = await getSanityRedirect(parts[0]);
   if (!redirect) {
+    const canonicalPath = getSanityPostPath(parts[0]);
+    if (canonicalPath !== pathname) {
+      return NextResponse.redirect(
+        new URL(canonicalPath, request.url),
+        308,
+      );
+    }
     return NextResponse.next();
   }
 
