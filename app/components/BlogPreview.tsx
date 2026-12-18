@@ -1,5 +1,6 @@
 // components/posts/BlogPreview.tsx
 import { getRecentPosts } from "@/lib/sanity";
+import { getSanityPostPath } from "@/lib/sanity-slug";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -74,7 +75,7 @@ export default async function BlogPreview() {
                     <dl className="relative flex flex-wrap gap-x-3">
                       <dt className="sr-only">عنوان</dt>
                       <dd className="w-full flex-none text-lg font-semibold tracking-tight text-foreground">
-                        <Link href={`/${encodeURIComponent(post.slug)}`} className="hover:text-primary transition-colors">
+                        <Link href={getSanityPostPath(post.slug)} className="hover:text-primary transition-colors">
                           <span>{post.title || "بدون عنوان"}</span>
                           <span aria-hidden="true" className="absolute inset-0" />
                         </Link>

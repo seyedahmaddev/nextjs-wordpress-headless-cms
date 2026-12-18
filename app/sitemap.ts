@@ -2,6 +2,7 @@ import { MetadataRoute } from "next";
 import { getAllPages } from "@/lib/wordpress";
 import { getAllPostsForSitemap } from "@/lib/sanity";
 import { siteConfig } from "@/site.config";
+import { getSanityPostPath } from "@/lib/sanity-slug";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [posts, pages] = await Promise.all([
@@ -18,7 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   const postUrls: MetadataRoute.Sitemap = posts.map((post) => ({
-    url: `${siteConfig.site_domain}/${post.slug}`,
+    url: new URL(getSanityPostPath(post.slug), siteConfig.site_domain).toString(),
     ...(post.modified ? { lastModified: new Date(post.modified) } : {}),
     changeFrequency: "weekly",
     priority: 0.8,

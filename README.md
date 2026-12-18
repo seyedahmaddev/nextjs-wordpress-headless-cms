@@ -39,6 +39,38 @@
 
 برای dataset عمومی به توکن نیازی نیست. اگر dataset خصوصی است، مقدار `SANITY_API_READ_TOKEN` را فقط در متغیرهای محیطی سمت سرور تنظیم کنید؛ آن را با پیشوند `NEXT_PUBLIC_` تعریف نکنید و در مخزن قرار ندهید.
 
+### تغییر اسلاگ و ریدایرکت پست‌ها
+
+اسلاگ‌های فارسی به صورت Unicode ذخیره می‌شوند و URL خروجی فقط یک‌بار encode می‌شود. برای ثبت خودکار آدرس قبلی، پس از deploy کردن Studio، یک Sanity webhook با تنظیمات زیر بسازید:
+
+- URL: `https://<your-domain>/api/sanity/redirect`
+- Filter: `_type == "post" && !(_id in path("drafts.**")) && delta::changedAny(slug.current)`
+- Projection:
+
+```groq
+{
+  "_id": _id,
+  "oldSlug": before().slug.current,
+  "newSlug": after().slug.current
+}
+```
+
+secret وبهوک را در سمت سرور با نام `SANITY_REDIRECT_WEBHOOK_SECRET` تنظیم کنید. همچنین `SANITY_API_WRITE_TOKEN` با دسترسی نوشتن به همان dataset لازم است؛ هر دو مقدار فقط در محیط سرور (برای مثال تنظیمات deployment) قرار بگیرند و هرگز در Studio یا متغیرهای `NEXT_PUBLIC_*` نباشند. ریدایرکت جدید به طور پیش‌فرض 308 است و در سند redirect می‌توان 301 را انتخاب کرد. webhook پس از تغییرات، کش پست و ریدایرکت را پاک می‌کند.
+
+برای dataset خصوصی، دسترسی خواندن CLI یا `SANITY_API_READ_TOKEN` در محیط اجرای فرمان لازم است. برای تبدیل اسلاگ‌های percent-encoded موجود، ابتدا پیش‌نمایش بگیرید:
+
+```bash
+pnpm --dir studio exec sanity exec migrations/normalize-persian-slugs.ts --with-user-token
+```
+
+اگر گزارش برخوردی نداشت و مقصدها را بازبینی کردید، `SANITY_API_WRITE_TOKEN` را با دسترسی نوشتن به‌صورت server-only در محیط فرمان تنظیم کنید و اجرای واقعی را با `-- --apply` انجام دهید:
+
+```bash
+pnpm --dir studio exec sanity exec migrations/normalize-persian-slugs.ts --with-user-token -- --apply
+```
+
+این migration اسناد را حذف نمی‌کند و برای URL قدیمی redirect ایجاد می‌کند. حذف یک پست به‌تنهایی مقصد مناسبی برای redirect مشخص نمی‌کند؛ برای حذف، ابتدا یک redirect با مقصد مرتبط در Studio بسازید. sitemap فقط اسلاگ canonical فعلی را می‌گیرد.
+
 در حالت عادی:
 
 ```
@@ -287,6 +319,38 @@ Your SEO remains intact.
 ### Sanity blog access
 
 Public Sanity datasets need no token. For a private dataset, set `SANITY_API_READ_TOKEN` as a server-only environment variable. Never expose it with a `NEXT_PUBLIC_` prefix or commit the token.
+
+### Post slug changes and redirects
+
+Persian slugs are stored as Unicode and encoded once when generating URLs. After deploying the Studio schema, create a Sanity webhook:
+
+- URL: `https://<your-domain>/api/sanity/redirect`
+- Filter: `_type == "post" && !(_id in path("drafts.**")) && delta::changedAny(slug.current)`
+- Projection:
+
+```groq
+{
+  "_id": _id,
+  "oldSlug": before().slug.current,
+  "newSlug": after().slug.current
+}
+```
+
+Set the webhook secret as the server-only `SANITY_REDIRECT_WEBHOOK_SECRET`. `SANITY_API_WRITE_TOKEN` with write access to the same dataset is also required. Keep both values out of the Studio bundle and all `NEXT_PUBLIC_*` variables. New redirects default to 308; each redirect document can instead select 301. The webhook invalidates post and redirect caches.
+
+For a private dataset, the CLI user or `SANITY_API_READ_TOKEN` in the command environment needs read access. Preview migration of existing percent-encoded slugs first:
+
+```bash
+pnpm --dir studio exec sanity exec migrations/normalize-persian-slugs.ts --with-user-token
+```
+
+After reviewing the output and resolving any collisions, set `SANITY_API_WRITE_TOKEN` with write access in the command environment and apply it with `-- --apply`:
+
+```bash
+pnpm --dir studio exec sanity exec migrations/normalize-persian-slugs.ts --with-user-token -- --apply
+```
+
+The migration preserves documents and records redirects from old URLs. Deleting a post alone does not provide a meaningful redirect destination; create a redirect to a relevant page in Studio before deleting it. The sitemap includes only canonical current post slugs.
 
 ---
 

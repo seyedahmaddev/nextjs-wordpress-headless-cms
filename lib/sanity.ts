@@ -2,7 +2,10 @@ import "server-only";
 
 import { createClient } from "@sanity/client";
 import type { PortableTextBlock } from "@portabletext/react";
-import { getSanitySlugCandidates } from "@/lib/sanity-slug";
+import {
+  getSanitySlugCandidates,
+  normalizeSanitySlug,
+} from "@/lib/sanity-slug";
 
 const projectId = process.env.SANITY_PROJECT_ID || "2pzbpxyu";
 const dataset = process.env.SANITY_DATASET || "production";
@@ -61,6 +64,13 @@ export interface SanityPost {
   tags: SanityOption[];
 }
 
+function normalizePostSlugs(posts: SanityPost[]): SanityPost[] {
+  return posts.map((post) => ({
+    ...post,
+    slug: normalizeSanitySlug(post.slug),
+  }));
+}
+
 const postFilters = `defined(slug.current)
   && (!defined($author) || author._ref == $author)
   && (!defined($category) || $category in categories[]._ref)
@@ -117,20 +127,25 @@ export async function getPostsPaginated(
     ),
   ]);
 
-  return { data: posts, total, totalPages: Math.ceil(total / safePerPage) };
+  return {
+    data: normalizePostSlugs(posts),
+    total,
+    totalPages: Math.ceil(total / safePerPage),
+  };
 }
 
 export async function getRecentPosts(limit = 3) {
   const safeLimit = Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, 100) : 3;
-  return sanityClient.fetch<SanityPost[]>(
+  const posts = await sanityClient.fetch<SanityPost[]>(
     `*[_type == "post" && defined(slug.current)] | order(date desc)[0...${safeLimit}] ${postProjection}`,
     {},
     { next: { revalidate: 3600, tags: ["sanity-posts"] } },
   );
+  return normalizePostSlugs(posts);
 }
 
 export async function getPostBySlug(slug: string) {
-  return sanityClient.fetch<SanityPost | null>(
+  const post = await sanityClient.fetch<SanityPost | null>(
     `*[_type == "post" && slug.current in $slugs][0]{
       _id,
       title,
@@ -147,6 +162,9 @@ export async function getPostBySlug(slug: string) {
     { slugs: getSanitySlugCandidates(slug) },
     { next: { revalidate: 3600, tags: ["sanity-posts"] } },
   );
+  return post
+    ? { ...post, slug: normalizeSanitySlug(post.slug) }
+    : null;
 }
 
 export async function getAllPostSlugs() {
@@ -155,7 +173,7 @@ export async function getAllPostSlugs() {
     {},
     { next: { revalidate: 3600, tags: ["sanity-posts"] } },
   );
-  return slugs.map((slug) => ({ slug }));
+  return slugs.map((slug) => ({ slug: normalizeSanitySlug(slug) }));
 }
 
 export async function getPostOptions() {
@@ -181,9 +199,13 @@ export async function getPostOptions() {
 }
 
 export async function getAllPostsForSitemap() {
-  return sanityClient.fetch<{ slug: string; modified?: string }[]>(
+  const posts = await sanityClient.fetch<{ slug: string; modified?: string }[]>(
     '*[_type == "post" && defined(slug.current)]{"slug": slug.current, modified}',
     {},
     { next: { revalidate: 3600, tags: ["sanity-posts"] } },
   );
+  return posts.map((post) => ({
+    ...post,
+    slug: normalizeSanitySlug(post.slug),
+  }));
 }

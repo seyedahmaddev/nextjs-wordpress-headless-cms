@@ -9,7 +9,10 @@ vi.mock("@sanity/client", () => ({
   createClient: () => ({ fetch: fetchMock }),
 }));
 
-import { getPostsPaginated } from "@/lib/sanity";
+import {
+  getAllPostsForSitemap,
+  getPostsPaginated,
+} from "@/lib/sanity";
 
 describe("getPostsPaginated", () => {
   beforeEach(() => {
@@ -30,5 +33,18 @@ describe("getPostsPaginated", () => {
       },
       expect.any(Object),
     );
+  });
+
+  it("normalizes percent-encoded slugs before the sitemap uses them", async () => {
+    const slug = "مقاله-فارسی";
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValueOnce([
+      { slug: encodeURIComponent(slug), modified: "2025-01-01" },
+    ]);
+
+    const posts = await getAllPostsForSitemap();
+
+    expect(posts).toEqual([{ slug, modified: "2025-01-01" }]);
+    expect(fetchMock.mock.calls[0][0]).toContain('_type == "post"');
   });
 });

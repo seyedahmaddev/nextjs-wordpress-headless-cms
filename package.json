@@ -26,6 +26,7 @@
     "@radix-ui/react-slot": "^1.2.4",
     "@sanity/client": "^8.18.0",
     "@sanity/icons": "^5.4.1",
+    "@sanity/webhook": "^4.0.4",
     "@vercel/analytics": "^1.6.1",
     "@vercel/speed-insights": "^2.0.0",
     "class-variance-authority": "^0.7.1",

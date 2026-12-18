@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import type { SanityPost } from "@/lib/sanity";
+import { getSanityPostPath } from "@/lib/sanity-slug";
 import { cn } from "@/lib/utils";
 
 export function PostCard({ post }: { post: SanityPost }) {
@@ -16,7 +17,7 @@ export function PostCard({ post }: { post: SanityPost }) {
 
   return (
     <Link
-      href={`/${encodeURIComponent(post.slug)}`}
+      href={getSanityPostPath(post.slug)}
       className={cn(
         "border p-4 bg-accent/30 rounded-lg group flex justify-between flex-col not-prose gap-8",
         "hover:bg-accent/75 transition-all"

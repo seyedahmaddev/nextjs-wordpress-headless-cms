@@ -1,5 +1,6 @@
 import { ComposeIcon } from '@sanity/icons/Compose';
 import { defineField, defineType } from 'sanity';
+import { getSanitySlugCandidates } from '../../lib/sanity-slug';
 
 export const postType = defineType({
   name: 'post',
@@ -9,7 +10,43 @@ export const postType = defineType({
   fields: [
     defineField({ name: 'title', type: 'string' }),
     defineField({
-      name: 'slug', type: 'slug', options: { source: 'title', maxLength: 96 },
+      name: 'slug',
+      type: 'slug',
+      options: {
+        source: 'title',
+        maxLength: 96,
+        slugify: (input: string) =>
+          input
+            .normalize('NFC')
+            .trim()
+            .toLowerCase()
+            .replace(/\s+/g, '-')
+            .replace(/[^\p{L}\p{N}-]/gu, '')
+            .replace(/-+/g, '-')
+            .replace(/^-|-$/g, ''),
+      },
+      validation: (rule) =>
+        rule.required().custom(async (value, context) => {
+          if (!value?.current) return true;
+
+          const postId = context.document?._id?.replace(/^drafts\./, '') ?? '';
+          const client = context.getClient({ apiVersion: '2025-08-15' });
+          const sources = getSanitySlugCandidates(value.current);
+          const [duplicateCount, conflictingRedirect] = await Promise.all([
+            client.fetch<number>(
+              'count(*[_type == "post" && slug.current in $sources && _id != $postId])',
+              { sources, postId },
+            ),
+            client.fetch<string | null>(
+              '*[_type == "redirect" && isActive != false && source in $sources && (!defined(post._ref) || post._ref != $postId)][0]._id',
+              { sources, postId },
+            ),
+          ]);
+
+          if (duplicateCount > 0) return 'Another post already uses this slug.';
+          if (conflictingRedirect) return 'This slug is reserved by an active redirect.';
+          return true;
+        }),
     }),
     defineField({ name: 'date', type: 'datetime' }),
     defineField({ name: 'modified', type: 'datetime' }),

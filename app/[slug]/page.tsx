@@ -14,8 +14,9 @@ import { cn } from "@/lib/utils";
 import { siteConfig } from "@/site.config";
 
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
+import { getSanityPostPath } from "@/lib/sanity-slug";
 
 function isSanityImageBlock(value: unknown): value is SanityImageBlock {
   return typeof value === "object" && value !== null && "_type" in value && value._type === "image";
@@ -70,7 +71,7 @@ export async function generateMetadata({
       author: post.author?.name,
     }),
     alternates: {
-      canonical: `/${encodeURIComponent(post.slug)}`,
+      canonical: getSanityPostPath(post.slug),
     },
   };
 }
@@ -88,6 +89,10 @@ export default async function Page({
     notFound();
   }
 
+  if (slug !== post.slug) {
+    permanentRedirect(getSanityPostPath(post.slug));
+  }
+
   const date = post.date ? new Date(post.date).toLocaleDateString("fa-IR", {
     month: "long",
     day: "numeric",
@@ -95,7 +100,7 @@ export default async function Page({
   }) : "";
   const description = getPostDescription(post.excerpt);
   const articleUrl = new URL(
-    `/${encodeURIComponent(post.slug)}`,
+    getSanityPostPath(post.slug),
     siteConfig.site_domain,
   ).toString();
   const structuredData = {

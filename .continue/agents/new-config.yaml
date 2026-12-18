@@ -1,0 +1,14 @@
+name: Custom AI
+version: 1.0.0
+schema: v1
+
+models:
+  - name: DeepSeek Custom
+    provider: openai
+    model: deepseek-chat
+    apiBase: https://your-api-domain.com/v1
+    apiKey: YOUR_API_KEY
+    roles:
+      - chat
+      - edit
+      - apply
