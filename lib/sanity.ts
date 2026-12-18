@@ -77,7 +77,7 @@ const postFilters = `defined(slug.current)
   && (!defined($tagId) || $tagId in tags[]._ref)
   && (!defined($search) || title match $search || pt::text(excerpt) match $search)`;
 
-const postProjection = `{
+const postProjectionFields = `
   _id,
   title,
   "slug": slug.current,
@@ -87,8 +87,21 @@ const postProjection = `{
   "featuredImage": featuredMedia.asset->{url, "width": metadata.dimensions.width, "height": metadata.dimensions.height},
   "author": author->{"id": _id, name, "slug": slug.current},
   "categories": array::compact(coalesce(categories[]->{"id": _id, name, "slug": slug.current}, [])),
-  "tags": array::compact(coalesce(tags[]->{"id": _id, name, "slug": slug.current}, []))
-}`;
+  "tags": array::compact(coalesce(tags[]->{"id": _id, name, "slug": slug.current}, []))`;
+const postProjection = `{${postProjectionFields}}`;
+
+const relatedPostsQuery = `*[
+  _type == "post" &&
+  defined(slug.current) &&
+  _id != $postId &&
+  (
+    count(categories[_ref in $categoryIds]) > 0 ||
+    count(tags[_ref in $tagIds]) > 0
+  )
+]{
+  ${postProjectionFields},
+  "relevance": count(categories[_ref in $categoryIds]) * 2 + count(tags[_ref in $tagIds])
+} | order(relevance desc, date desc)[0...3]`;
 
 function getQueryParams(
   filters: { author?: string; category?: string; tag?: string; search?: string } = {},
@@ -142,6 +155,41 @@ export async function getRecentPosts(limit = 3) {
     { next: { revalidate: 3600, tags: ["sanity-posts"] } },
   );
   return normalizePostSlugs(posts);
+}
+
+export async function getRelatedPosts(
+  post: Pick<SanityPost, "_id" | "categories" | "tags">,
+) {
+  const recentPostsExcludingCurrent = async () => {
+    const recentPosts = await getRecentPosts(4);
+    return recentPosts.filter((relatedPost) => relatedPost._id !== post._id).slice(0, 3);
+  };
+  const categoryIds = post.categories.map(({ id }) => id);
+  const tagIds = post.tags.map(({ id }) => id);
+
+  if (categoryIds.length === 0 && tagIds.length === 0) {
+    return recentPostsExcludingCurrent();
+  }
+
+  const relatedPosts = await sanityClient.fetch<
+    Array<SanityPost & { relevance: number }>
+  >(
+    relatedPostsQuery,
+    {
+      postId: post._id,
+      categoryIds,
+      tagIds,
+    },
+    { next: { revalidate: 3600, tags: ["sanity-posts"] } },
+  );
+
+  if (relatedPosts.length > 0) {
+    return normalizePostSlugs(
+      relatedPosts.slice(0, 3).map(({ relevance: _relevance, ...relatedPost }) => relatedPost),
+    );
+  }
+
+  return recentPostsExcludingCurrent();
 }
 
 export async function getPostBySlug(slug: string) {

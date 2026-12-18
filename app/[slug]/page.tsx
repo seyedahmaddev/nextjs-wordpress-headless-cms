@@ -1,6 +1,7 @@
 import {
   getPostBySlug,
   getAllPostSlugs,
+  getRelatedPosts,
   type SanityImageBlock,
   type SanityExternalImageBlock,
 } from "@/lib/sanity";
@@ -12,6 +13,7 @@ import { Section, Container, Article, Prose } from "@/components/craft";
 import { badgeVariants } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { siteConfig } from "@/site.config";
+import { PostCard } from "@/components/posts/post-card";
 
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -96,6 +98,7 @@ export default async function Page({
     permanentRedirect(getSanityPostPath(post.slug));
   }
 
+  const relatedPosts = await getRelatedPosts(post);
   const date = post.date ? new Date(post.date).toLocaleDateString("fa-IR", {
     month: "long",
     day: "numeric",
@@ -234,6 +237,18 @@ export default async function Page({
             }}
           />
         </Article>
+        {relatedPosts.length > 0 && (
+          <section className="mt-16" aria-labelledby="related-posts-title">
+            <h2 id="related-posts-title" className="mb-6 text-2xl font-semibold">
+              مطالب مرتبط
+            </h2>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {relatedPosts.map((relatedPost) => (
+                <PostCard key={relatedPost._id} post={relatedPost} />
+              ))}
+            </div>
+          </section>
+        )}
       </Container>
     </Section>
   );

@@ -1,10 +1,25 @@
 import { describe, expect, it } from "vitest";
 import {
+  getSanityDocumentIdCandidates,
   getSanityPostPath,
   getSanitySlugCandidates,
   normalizeSanitySlug,
   planSanitySlugMigration,
 } from "@/lib/sanity-slug";
+
+describe("getSanityDocumentIdCandidates", () => {
+  it("excludes both published and draft versions of the current document", () => {
+    expect(getSanityDocumentIdCandidates("drafts.post-123")).toEqual([
+      "post-123",
+      "drafts.post-123",
+    ]);
+    expect(getSanityDocumentIdCandidates("post-123")).toEqual([
+      "post-123",
+      "drafts.post-123",
+    ]);
+    expect(getSanityDocumentIdCandidates()).toEqual([]);
+  });
+});
 
 describe("getSanitySlugCandidates", () => {
   it("returns raw and encoded Persian slugs without recursively encoding", () => {

@@ -102,3 +102,10 @@ export function getSanitySlugCandidates(slug: string): string[] {
 
   return [...candidates];
 }
+
+export function getSanityDocumentIdCandidates(documentId?: string): string[] {
+  if (!documentId) return [];
+
+  const publishedId = documentId.replace(/^drafts\./, "");
+  return [publishedId, `drafts.${publishedId}`];
+}

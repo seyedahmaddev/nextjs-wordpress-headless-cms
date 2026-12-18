@@ -1,6 +1,9 @@
 import { ComposeIcon } from '@sanity/icons/Compose';
 import { defineField, defineType } from 'sanity';
-import { getSanitySlugCandidates } from '../../lib/sanity-slug';
+import {
+  getSanityDocumentIdCandidates,
+  getSanitySlugCandidates,
+} from '../../lib/sanity-slug';
 
 export const postType = defineType({
   name: 'post',
@@ -29,13 +32,15 @@ export const postType = defineType({
         rule.required().custom(async (value, context) => {
           if (!value?.current) return true;
 
-          const postId = context.document?._id?.replace(/^drafts\./, '') ?? '';
+          const documentId = context.document?._id;
+          const postId = documentId?.replace(/^drafts\./, '') ?? '';
+          const postIds = getSanityDocumentIdCandidates(documentId);
           const client = context.getClient({ apiVersion: '2025-08-15' });
           const sources = getSanitySlugCandidates(value.current);
           const [duplicateCount, conflictingRedirect] = await Promise.all([
             client.fetch<number>(
-              'count(*[_type == "post" && slug.current in $sources && _id != $postId])',
-              { sources, postId },
+              'count(*[_type == "post" && slug.current in $sources && !(_id in $postIds)])',
+              { sources, postIds },
             ),
             client.fetch<string | null>(
               '*[_type == "redirect" && isActive != false && source in $sources && (!defined(post._ref) || post._ref != $postId)][0]._id',
